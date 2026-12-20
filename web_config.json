@@ -1,0 +1,61 @@
+{
+    "squad_size": 4,
+    "world_recruit_count": 3,
+    "world_recruit_type": "1",
+    "squad_lifetime_sec": 15,
+    "auto_recreate": true,
+    "welcome_msg": "[C][FFD700]❖━━━━━━━━━━━━━━━❖\n[C][FFFFFF]Hᴇʟʟᴏ [FF0000]{user_name}\n[C][00FF7F]Wᴇʟᴄᴏᴍᴇ ᴛᴏ Oᴜʀ Sǫᴜᴀᴅ! ✨\n[C][FFD700]❖━━━━━━━━━━━━━━━❖\n[C][B][00FFFF]🔥 MAHIR AUTOMATION BOT 🔥\n[C][FFD700]────────────────\n[C][FFFF00] Type [00FF00]/store [FFFF00]to view items\n[C][FFFF00] Type [00FF00]/app [FFFF00]for Android App\n[C][FFD700]────────────────\n[C][00BFFF]📢 Telegram : [FFFFFF]@THEMAHIRWORLD\n[C][FF69B4]🎬 TikTok   : [FFFFFF]@MAHIR__222\n[C][FFD700]❖━━━━━━━━━━━━━━━❖",
+    "auto_recruit_on_join": true,
+    "auto_recruit_on_leave": true,
+    "recruit_delay_sec": 1.5,
+    "auto_bundle_on_join": true,
+    "bundle_count_on_join": 2,
+    "auto_animation": true,
+    "animation_interval_sec": 10,
+    "auto_emote_on_join": true,
+    "emote_join_delay_sec": 0.5,
+    "join_emote_pool": [
+        909049013,
+        909045010,
+        909000020,
+        909000010,
+        909055004,
+        909055005,
+        909000062
+    ],
+    "auto_kick_on_join": false,
+    "kick_delay_sec": 1.0,
+    "kick_msg": "[B][C][FF0000]🚫 ACCESS DENIED![FFFFFF]You have been auto-kicked.",
+    "auto_welcome_on_join": true,
+    "welcome_delay_sec": 0.5,
+    "bot_self_emote_enabled": false,
+    "bot_self_emote_pool": [
+        909049013,
+        909045010,
+        909000020,
+        909000010,
+        909055004,
+        909055005,
+        909000062
+    ],
+    "bot_self_emote_interval": 8.0,
+    "commands": {
+        "/store": {
+            "enabled": true,
+            "match": "contains",
+            "type": "message",
+            "response": "[C][FFD700]⚡ MAHIR BOT STORE ⚡\n[C][00FF00]🤖 TCP BOT: [FFFF00]500 BDT\n[C][00FF00]🌐 Website: [FFFF00]mahir.xo.je\n[C][00FF00]👤 Owner: [FFFF00]@MAHIR0208"
+        },
+        "/app": {
+            "enabled": true,
+            "match": "contains",
+            "type": "message",
+            "response": "[C][B][00FFFF]📱 MAHIR TCP APP\n[C][00FF00]https://www.mediafire.com/file/lvykrek51q17hae/MAHIR_TCP.apk"
+        },
+        "st": {
+            "enabled": true,
+            "match": "exact",
+            "type": "recruit_squad"
+        }
+    }
+}

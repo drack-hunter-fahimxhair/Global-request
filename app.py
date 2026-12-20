@@ -866,8 +866,8 @@ def create_proto(fields):
     return bytes(packet)
 
 def encrypt_aes(hex_data: str) -> str:
-    key = bytes([89, 103, 38, 116, 99, 37, 68, 69, 117, 104, 54, 37, 90, 99, 94, 56])
-    iv  = bytes([54, 111, 121, 90, 68, 114, 50, 50, 69, 51, 121, 99, 104, 106, 77, 37])
+    key = bytes([52, 62, 33, 63, 68, 77, 70, 42, 52, 85, 43, 58, 84, 36, 46, 52])   # synced from trybot.py
+    iv  = bytes([116, 114, 117, 49, 42, 101, 78, 33, 116, 73, 67, 46, 98, 125, 106, 126])
     return AES.new(key, AES.MODE_CBC, iv).encrypt(pad(bytes.fromhex(hex_data), AES.block_size)).hex()
 
 async def EncRypTMajoRLoGin(open_id, access_token, version_):
@@ -898,24 +898,52 @@ async def MajorLogin(payload):
     base = login_url.rstrip("/")
     if not base.startswith(("http://", "https://")): base = "https://" + base
     url = f"{base}/MajorLogin"
-    Hr["X-GA-SV"] = str(int(time.time()))
-    Hr["ReleaseVersion"] = ob
+
+    # trybot.py এর major_login headers
+    headers = {
+        "Accept": "*/*",
+        "Authorization": "Bearer ",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "ReleaseVersion": str(ob),
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "X-GA": "v1 1",
+        "X-GA-SV": str(int(time.time())),
+        "X-Unity-Version": "2018.4.12f1",
+    }
+
     ssl_context = ssl.create_default_context()
     ssl_context.check_hostname = False; ssl_context.verify_mode = ssl.CERT_NONE
     async with aiohttp.ClientSession() as session:
-        async with session.post(url, data=payload, headers=Hr, ssl=ssl_context) as r:
-            if r.status != 200: return None
+        async with session.post(url, data=payload, headers=headers, ssl=ssl_context) as r:
             raw = await r.read()
+            if r.status != 200:
+                print(f"❌ MajorLogin HTTP {r.status} | URL: {url}")
+                print(f"   └─ Hex : {raw[:120].hex()}")
+                return None
+            if len(raw) < 200:
+                print(f"⚠️ MajorLogin response too short ({len(raw)} bytes): {raw.hex()}")
+                print("   → account banned / key-payload mismatch / token expired হতে পারে")
+                return None
             return raw[64:] if len(raw) > 64 else raw
 
 async def GetLoginData(base_url, payload, token):
     url = f"{base_url}/GetLoginData"
     ssl_context = ssl.create_default_context()
     ssl_context.check_hostname = False; ssl_context.verify_mode = ssl.CERT_NONE
-    Hr['Authorization'] = f"Bearer {token}"
+    headers = {
+        "Accept": "*/*",
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "ReleaseVersion": str(ob),
+        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+        "X-GA": "v1 1",
+        "X-GA-SV": str(int(time.time())),
+        "X-Unity-Version": "2018.4.12f1",
+    }
     async with aiohttp.ClientSession() as session:
-        async with session.post(url, data=payload, headers=Hr, ssl=ssl_context) as r:
+        async with session.post(url, data=payload, headers=headers, ssl=ssl_context) as r:
             if r.status == 200: return await r.read()
+            print(f"❌ GetLoginData HTTP {r.status}")
             return None
 
 async def DecRypTMajoRLoGin(MajoRLoGinResPonsE):
@@ -974,7 +1002,7 @@ async def DecRypTMajoRLoGin(MajoRLoGinResPonsE):
         return r
     buf = MajoRLoGinResPonsE
     try:
-        c = AES.new(b'Yg&tc%DEuh6%Zc^8', AES.MODE_CBC, b'6oyZDr22E3ychjM%')
+        c = AES.new(bytes([52, 62, 33, 63, 68, 77, 70, 42, 52, 85, 43, 58, 84, 36, 46, 52]), AES.MODE_CBC, bytes([116, 114, 117, 49, 42, 101, 78, 33, 116, 73, 67, 46, 98, 125, 106, 126]))  # synced from trybot.py
         buf = unpad(c.decrypt(buf), AES.block_size)
     except: pass
     p = dp(buf)
@@ -988,23 +1016,31 @@ async def DecRypTMajoRLoGin(MajoRLoGinResPonsE):
             if 1 in d or 8 in d or 10 in d: return P(d)
     return P({})
 
+def build_auth_packet(account_id, jwt_token, timestamp, key, iv, typee):
+    """typee = 'online' | 'chat'  (trybot.py logic)"""
+    K = bytes.fromhex(key.replace(" ", "")) if isinstance(key, str) else bytes(key)
+    V = bytes.fromhex(iv.replace(" ", "")) if isinstance(iv, str) else bytes(iv)
+    ct = AES.new(K, AES.MODE_CBC, V).encrypt(pad(jwt_token.encode(), AES.block_size))
+    uid_b = int(account_id).to_bytes(8, 'big')
+    ts_b = int(timestamp).to_bytes(4, 'big')
+    if typee == 'online':
+        header = (bytes.fromhex('8f19') + uid_b + ts_b + b'\x00\x00\x00\x00'
+                  + (int(timestamp) + 1).to_bytes(4, 'big') + len(ct).to_bytes(4, 'big'))
+    elif typee == 'chat':
+        header = bytes.fromhex('8b19') + uid_b + ts_b + len(ct).to_bytes(4, 'big')
+    else:
+        raise ValueError("typee must be 'online' or 'chat'")
+    return (header + ct).hex()
+
 def create_auth_token_chat(account_id, jwt_token, timestamp, key, iv):
     try:
-        K = bytes.fromhex(key) if isinstance(key, str) else key
-        V = bytes.fromhex(iv)  if isinstance(iv, str) else iv
-        ct = AES.new(K, AES.MODE_CBC, V).encrypt(pad(jwt_token.encode('utf-8'), AES.block_size))
-        header = bytes.fromhex('6d19') + int(account_id).to_bytes(8, 'big') + int(timestamp).to_bytes(4, 'big') + len(ct).to_bytes(4, 'big')
-        return (header + ct).hex()
+        return build_auth_packet(account_id, jwt_token, timestamp, key, iv, 'chat')
     except Exception as e:
         print(f"❌ CHAT AUTH: {e}"); return None
 
 def create_auth_token_online(account_uid, token, kts, key, iv):
     try:
-        K = bytes.fromhex(key) if isinstance(key, str) else key
-        V = bytes.fromhex(iv)  if isinstance(iv, str) else iv
-        enc_token = AES.new(K, AES.MODE_CBC, V).encrypt(pad(token.encode("utf-8"), 16))
-        opcode = bytes.fromhex("830c")
-        return (opcode + int(account_uid).to_bytes(8, byteorder="big") + int(kts).to_bytes(4, byteorder="big") + len(enc_token).to_bytes(8, byteorder="big") + enc_token).hex()
+        return build_auth_packet(account_uid, token, kts, key, iv, 'online')
     except Exception as e:
         print(f"❌ ONLINE AUTH: {e}"); return None
 
